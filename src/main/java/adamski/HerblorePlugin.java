@@ -114,7 +114,8 @@ public class HerblorePlugin extends Plugin {
                 config.countSeeds(),
                 config.usePrescriptionGoggles(),
                 config.useAlchemistsAmulet(),
-                config.degrimeMethod());
+                config.degrimeMethod()
+        );
 
         clientThread.invoke(() -> app.applySettings(settings));
 

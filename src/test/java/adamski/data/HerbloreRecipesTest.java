@@ -2,6 +2,7 @@ package adamski.data;
 
 import adamski.domain.route.RecipeGraph;
 import adamski.domain.Recipe;
+import adamski.domain.RecipeTag;
 import adamski.domain.result.RecipeModifiers;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
@@ -87,6 +88,21 @@ public class HerbloreRecipesTest {
 
         for (Recipe recipe : Recipes.all()) {
             assertTrue("recipe id " + recipe.getId() + " is used twice", seen.add(recipe.getId()));
+        }
+    }
+
+    /**
+     * Levels are game facts from the wiki, filled in for every Herblore recipe so anything that
+     * comes to read them can trust a 0. Only growing and cutting are not Herblore, and stay at 0.
+     */
+    @Test
+    public void everyHerbloreRecipeHasALevel() {
+        for (Recipe recipe : Recipes.all()) {
+            final boolean herblore = recipe.getTag() != RecipeTag.SEED
+                    && recipe.getId() != Recipes.CUT_LEAPING_STURGEON_RECIPE_ID;
+
+            assertEquals("recipe " + recipe.getId() + (herblore ? " has no level" : " is not Herblore"),
+                    herblore, recipe.getLevel() > 0);
         }
     }
 
