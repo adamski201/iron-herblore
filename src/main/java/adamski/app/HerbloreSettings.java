@@ -2,16 +2,19 @@ package adamski.app;
 
 import adamski.data.DegrimeMethod;
 import adamski.data.SecondaryPrecursors;
+import adamski.domain.ItemSource;
 import lombok.Value;
 import lombok.With;
 
 import java.util.Map;
+import java.util.Set;
 
 @Value
 @With
 public class HerbloreSettings {
     public static final HerbloreSettings DEFAULT = new HerbloreSettings(true, true,
-            SecondaryPrecursors.DEFAULT_LAVA_SHARDS_PER_SCALE, 1, Map.of(), true, false, false, DegrimeMethod.MANUAL);
+            SecondaryPrecursors.DEFAULT_LAVA_SHARDS_PER_SCALE, 1, Map.of(), true, false, false, DegrimeMethod.MANUAL,
+            Set.of(ItemSource.values()));
 
     /**
      * Whether secondaries made by a recipe chain count towards the secondaries other chains need
@@ -59,4 +62,10 @@ public class HerbloreSettings {
      * How grimy herbs are cleaned, which decides the xp of the cleaning step.
      */
     DegrimeMethod degrimeMethod;
+
+    /**
+     * Where held items are counted from. A source left out is still read and kept, so putting it back
+     * counts it at once.
+     */
+    Set<ItemSource> countedSources;
 }

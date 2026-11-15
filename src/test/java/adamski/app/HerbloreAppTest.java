@@ -149,7 +149,9 @@ public class HerbloreAppTest {
         final Map<Integer, Integer> withoutSeeds = new HashMap<>(bank);
         withoutSeeds.remove(ItemID.CORAL_ELKHORN_FRAG);
         final HerbloreApp seedless = new HerbloreApp(new HerbloreStore(), GRAPH, SecondaryPrecursors.all());
-        seedless.updateItems(source(ItemSource.Bank, withoutSeeds));
+        final Map<ItemSource, ItemQuantities> drained = source(ItemSource.Bank, withoutSeeds);
+        drained.put(ItemSource.SeedVault, ItemQuantities.EMPTY); // read, and found empty
+        seedless.updateItems(drained);
 
         assertEquals(seedless.getResult(), app.getResult());
     }
@@ -509,11 +511,69 @@ public class HerbloreAppTest {
     }
 
     @Test
-    public void inventoryDoesNotCount() {
-        // Still open whether banking a herb run should read as a gain or as net zero
+    public void inventoryCounts() {
         app.updateItems(source(ItemSource.Inventory, items(ItemID.UNIDENTIFIED_RANARR, 1)));
 
-        assertEquals(0, app.getResult().getTotalXp(), DELTA);
+        assertEquals(GRIMY_RANARR_XP, app.getResult().getTotalXp(), DELTA);
+    }
+
+    /**
+     * The client sends the bank and the inventory together when items move between them, so a
+     * withdrawal leaves the total as it was rather than dipping until the herbs come back.
+     */
+    @Test
+    public void withdrawingToTheInventoryKeepsTheTotal() {
+        app.updateItems(source(ItemSource.Bank, items(ItemID.UNIDENTIFIED_RANARR, 2)));
+        final double before = app.getResult().getTotalXp();
+
+        final Map<ItemSource, ItemQuantities> withdrawal = new EnumMap<>(ItemSource.class);
+        withdrawal.put(ItemSource.Bank, ItemQuantities.counted(items(ItemID.UNIDENTIFIED_RANARR, 1)));
+        withdrawal.put(ItemSource.Inventory, ItemQuantities.counted(items(ItemID.UNIDENTIFIED_RANARR, 1)));
+        app.updateItems(withdrawal);
+
+        assertEquals(before, app.getResult().getTotalXp(), DELTA);
+    }
+
+    @Test
+    public void aSourceLeftOutIsNotCounted() {
+        app.applySettings(HerbloreSettings.DEFAULT.withCountedSources(Set.of(ItemSource.Inventory)));
+
+        assertEquals(0, bank(items(ItemID.UNIDENTIFIED_RANARR, 1)).getTotalXp(), DELTA);
+    }
+
+    /**
+     * A source left out is still read and kept, so putting it back needs no reopening.
+     */
+    @Test
+    public void aSourcePutBackCountsWhatWasAlreadyRead() {
+        app.applySettings(HerbloreSettings.DEFAULT.withCountedSources(Set.of(ItemSource.Inventory)));
+        bank(items(ItemID.UNIDENTIFIED_RANARR, 1));
+
+        app.applySettings(HerbloreSettings.DEFAULT);
+
+        assertEquals(GRIMY_RANARR_XP, app.getResult().getTotalXp(), DELTA);
+    }
+
+    @Test
+    public void unreadSourcesAreTheCountedOnesNothingWasReadFrom() {
+        app.applySettings(HerbloreSettings.DEFAULT.withCountedSources(
+                Set.of(ItemSource.Bank, ItemSource.SeedVault, ItemSource.Inventory)));
+
+        app.updateItems(source(ItemSource.Inventory, items(ItemID.UNIDENTIFIED_RANARR, 1)));
+        assertEquals(Set.of(ItemSource.Bank, ItemSource.SeedVault), app.getResult().getUnreadSources());
+
+        bank(items(ItemID.UNIDENTIFIED_RANARR, 1));
+        assertEquals(Set.of(ItemSource.SeedVault), app.getResult().getUnreadSources());
+    }
+
+    /**
+     * Reading a source that turns out to be empty still counts as read.
+     */
+    @Test
+    public void anEmptySourceIsRead() {
+        bank(new HashMap<>());
+
+        assertFalse(app.getResult().getUnreadSources().contains(ItemSource.Bank));
     }
 
     @Test

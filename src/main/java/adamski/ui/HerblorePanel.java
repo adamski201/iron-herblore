@@ -2,6 +2,7 @@ package adamski.ui;
 
 import adamski.app.HerbloreApp;
 import adamski.app.ResultListener;
+import adamski.domain.ItemSource;
 import adamski.domain.Recipe;
 import adamski.domain.route.RecipeGraph;
 import adamski.app.HerbloreResult;
@@ -30,6 +31,7 @@ import java.awt.Dimension;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -74,6 +76,12 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     private HerbloreResult lastResult;
     private int dosesPerPotion = 1;
 
+    private static final Map<ItemSource, String> UNREAD_SOURCE_NAMES = Map.of(
+            ItemSource.Bank, "bank",
+            ItemSource.SeedVault, "seed vault",
+            ItemSource.Inventory, "inventory");
+
+    // the empty panel's hint until a result arrives, then the sources still to be read
     private final JLabel noData = new JLabel("Open your bank and/or seed vault");
     private final XpBar xpBar = new XpBar();
     private final JPanel rows = new JPanel(new DynamicGridLayout(0, 1, 0, 3));
@@ -150,17 +158,22 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         noData.setFont(FontManager.getRunescapeFont());
         noData.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         noData.setHorizontalAlignment(JLabel.CENTER);
+        noData.setBorder(new EmptyBorder(6, 0, 0, 0));
 
         xpBar.setVisible(false);
         final JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.setBorder(new EmptyBorder(0, 0, 8, 0));
         header.add(titleOf(icon, settingsOpener::openSettings), BorderLayout.NORTH);
-        header.add(xpBar, BorderLayout.SOUTH);
+        // the unread sources sit under the xp bar; before any result the label is the panel's only text
+        final JPanel progress = new JPanel(new BorderLayout());
+        progress.setOpaque(false);
+        progress.add(xpBar, BorderLayout.NORTH);
+        progress.add(noData, BorderLayout.SOUTH);
+        header.add(progress, BorderLayout.SOUTH);
 
         final JPanel middle = new JPanel(new BorderLayout());
         middle.setOpaque(false);
-        middle.add(noData, BorderLayout.CENTER);
         // unset until the first close, which shows the newest release only
         final String closed = configManager.getConfiguration(CONFIG_GROUP, PATCH_NOTES_CLOSED);
         final List<PatchNotes.Release> unseen = patchNotes.releasesSince(closed == null ? "" : closed);
@@ -195,6 +208,22 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         content.add(below, BorderLayout.SOUTH);
 
         add(content, BorderLayout.NORTH);
+    }
+
+    /**
+     * @return the line naming the sources still to be opened, or null if every counted source has been
+     * read. Potion storage is part of the bank to a player, and read with it, so it is never named.
+     */
+    static String unreadLineOf(Set<ItemSource> unreadSources) {
+        final List<String> names = new ArrayList<>();
+        for (ItemSource source : ItemSource.values()) {
+            if (!unreadSources.contains(source)) continue;
+
+            final String name = UNREAD_SOURCE_NAMES.get(source);
+            if (name != null) names.add(name);
+        }
+
+        return names.isEmpty() ? null : "Not read yet: " + String.join(", ", names);
     }
 
     private static JPanel titleOf(BufferedImage icon, Runnable openSettings) {
@@ -269,9 +298,11 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         final List<SecondaryView> secondaryViews = rowViewFactory.secondariesOf(result.getSecondaryBalance());
         final AmuletView amuletView = rowViewFactory.amuletOf(result.getAmuletOptions(), result.getAmuletCharges());
         final Integer pickedOnRootItemId = pickingOnRootItemId;
+        final String unreadLine = unreadLineOf(result.getUnreadSources());
 
         SwingUtilities.invokeLater(() -> {
-            final Runnable render = () -> render(xpBarView, rowViews, pickedOnRootItemId, secondaryViews, amuletView);
+            final Runnable render = () -> render(xpBarView, rowViews, pickedOnRootItemId, secondaryViews, amuletView,
+                    unreadLine);
 
             if (active) {
                 render.run();
@@ -297,8 +328,9 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     }
 
     private void render(XpBarView xpBarView, List<RowView> rowViews, Integer pickedOnRootItemId,
-                        List<SecondaryView> secondaryViews, AmuletView amuletView) {
-        noData.setVisible(false);
+                        List<SecondaryView> secondaryViews, AmuletView amuletView, String unreadLine) {
+        noData.setText(unreadLine);
+        noData.setVisible(unreadLine != null);
         xpBar.setVisible(true);
         xpBar.setView(xpBarView);
 

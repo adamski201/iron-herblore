@@ -41,9 +41,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @Singleton
 public class HerbloreApp {
-    private static final Set<ItemSource> SOURCES =
-            EnumSet.of(ItemSource.Bank, ItemSource.PotionStorage, ItemSource.SeedVault);
-
     private final List<ResultListener> resultListeners = new CopyOnWriteArrayList<>();
     private final List<SelectionListener> selectionListeners = new CopyOnWriteArrayList<>();
     private final List<AlchemistAmuletListener> amuletListeners = new CopyOnWriteArrayList<>();
@@ -205,7 +202,8 @@ public class HerbloreApp {
         final var settings = store.settings();
 
         // Gather all owned items across item sources e.g. bank, seed vault.
-        final var mergedItems = mergeSources(store.itemsBySource());
+        final var itemsBySource = store.itemsBySource();
+        final var mergedItems = mergeSources(itemsBySource, settings.getCountedSources());
         final var ownedItems = settings.isSeedsCounted() ? mergedItems : mergedItems.without(Recipes::isSeed);
 
         // Determine which recipe chains will be used (based on product selection)
@@ -238,7 +236,8 @@ public class HerbloreApp {
                 chainResults.stream()
                         .filter(chain -> chain.runsAnyOf(amuletDoses.keySet()))
                         .map(ChainResult::getRootItemId)
-                        .collect(Collectors.toSet()));
+                        .collect(Collectors.toSet()),
+                findUnreadSources(itemsBySource, settings.getCountedSources()));
     }
 
     private static List<UnaryOperator<Recipe>> getRecipeModifiers(HerbloreSettings settings,
@@ -283,14 +282,25 @@ public class HerbloreApp {
         return Map.of(SecondaryPrecursors.LAVA_SCALE_ITEM_ID, settings.getLavaShardsPerScale());
     }
 
-    private static ItemQuantities mergeSources(Map<ItemSource, ItemQuantities> snapshot) {
+    private static ItemQuantities mergeSources(Map<ItemSource, ItemQuantities> snapshot, Set<ItemSource> counted) {
         ItemQuantities merged = ItemQuantities.EMPTY;
 
-        for (ItemSource source : SOURCES) {
+        for (ItemSource source : counted) {
             merged = merged.plus(snapshot.getOrDefault(source, ItemQuantities.EMPTY));
         }
 
         return merged;
+    }
+
+    /**
+     * @return the counted sources nothing has been read from yet, in declaration order
+     */
+    private static Set<ItemSource> findUnreadSources(Map<ItemSource, ItemQuantities> snapshot,
+                                                     Set<ItemSource> counted) {
+        final Set<ItemSource> unread = EnumSet.noneOf(ItemSource.class);
+        unread.addAll(counted);
+        unread.removeAll(snapshot.keySet());
+        return unread;
     }
 
     private void publishSelection(RecipeSelection selection) {

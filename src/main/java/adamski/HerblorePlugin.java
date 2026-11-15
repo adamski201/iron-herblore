@@ -8,6 +8,7 @@ import adamski.domain.route.RecipeGraph;
 import adamski.domain.SecondaryPrecursor;
 import adamski.infrastructure.HerbloreConfig;
 import adamski.infrastructure.RuneLiteAdapter;
+import adamski.domain.ItemSource;
 import adamski.infrastructure.AppStatePersistence;
 import adamski.ui.HerblorePanel;
 import com.google.inject.Provides;
@@ -29,8 +30,10 @@ import javax.inject.Provider;
 import javax.inject.Singleton;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static java.util.Map.entry;
 
@@ -74,6 +77,7 @@ public class HerblorePlugin extends Plugin {
         // already logged in when the plugin is switched on, so no profile change is coming
         clientThread.invoke(appStatePersistence::load);
         clientThread.invoke(adapter::readCurrentXp);
+        clientThread.invoke(adapter::readInventory);
         applyConfig();
 
         // LAST!
@@ -114,7 +118,8 @@ public class HerblorePlugin extends Plugin {
                 config.countSeeds(),
                 config.usePrescriptionGoggles(),
                 config.useAlchemistsAmulet(),
-                config.degrimeMethod()
+                config.degrimeMethod(),
+                countedSources()
         );
 
         clientThread.invoke(() -> app.applySettings(settings));
@@ -122,6 +127,17 @@ public class HerblorePlugin extends Plugin {
         // display only settings
         final int dosesPerPotion = config.potionSize().getDoses();
         clientThread.invoke(() -> this.panel.setDosesPerPotion(dosesPerPotion));
+    }
+
+    private Set<ItemSource> countedSources() {
+        final Set<ItemSource> sources = EnumSet.noneOf(ItemSource.class);
+        if (config.countBank()) {
+            sources.add(ItemSource.Bank);
+            sources.add(ItemSource.PotionStorage);
+        }
+        if (config.countSeedVault()) sources.add(ItemSource.SeedVault);
+        if (config.countInventory()) sources.add(ItemSource.Inventory);
+        return sources;
     }
 
     private Map<Integer, Double> seedYields() {

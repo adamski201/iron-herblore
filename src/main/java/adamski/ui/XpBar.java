@@ -41,8 +41,6 @@ final class XpBar extends JComponent {
 
     void setView(XpBarView view) {
         this.view = view;
-        setToolTipText(String.format("Level %d now, %d once %,.0f banked xp is made",
-                view.getCurrentLevel(), view.getBankedLevel(), view.getBankedXp()));
         repaint();
     }
 

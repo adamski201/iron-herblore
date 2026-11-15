@@ -39,6 +39,7 @@ public class RuneLiteAdapter {
     private final Map<ItemSource, ItemQuantities> pending = new EnumMap<>(ItemSource.class);
 
     private final Map<Integer, ItemSource> inventoryItemSources = Map.of(
+            InventoryID.INV, ItemSource.Inventory,
             InventoryID.BANK, ItemSource.Bank,
             InventoryID.SEED_VAULT, ItemSource.SeedVault
     );
@@ -71,6 +72,12 @@ public class RuneLiteAdapter {
         if (client.getGameState() != GameState.LOGGED_IN) return;
 
         app.updateCurrentXp(client.getSkillExperience(Skill.HERBLORE));
+    }
+
+    public void readInventory() {
+        if (client.getGameState() != GameState.LOGGED_IN) return;
+
+        pending.put(ItemSource.Inventory, getItemQuantitiesFromContainer(client.getItemContainer(InventoryID.INV)));
     }
 
     @Subscribe

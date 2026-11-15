@@ -15,6 +15,14 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
     String GROUP = "iron-herblore";
 
     @ConfigSection(
+        name = "Sources",
+        description = "Where your items are counted from. Untick any you do not use, such as the bank on an"
+            + " ultimate ironman, and the panel stops asking you to open it",
+        position = 9
+    )
+    String SOURCES = "sources";
+
+    @ConfigSection(
         name = "Secondaries",
         description = "What counts towards the secondaries the rows need",
         position = 10
@@ -98,6 +106,42 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
     default int caviarSuccessRate()
     {
         return 100;
+    }
+
+    @ConfigItem(
+        keyName = "countBank",
+        name = "Bank",
+        description = "Count what is in your bank, including potion storage",
+        section = SOURCES,
+        position = 0
+    )
+    default boolean countBank()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+        keyName = "countSeedVault",
+        name = "Seed vault",
+        description = "Count what is in the seed vault at the Farming Guild",
+        section = SOURCES,
+        position = 1
+    )
+    default boolean countSeedVault()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+        keyName = "countInventory",
+        name = "Inventory",
+        description = "Count what you are carrying",
+        section = SOURCES,
+        position = 2
+    )
+    default boolean countInventory()
+    {
+        return true;
     }
 
     @ConfigItem(

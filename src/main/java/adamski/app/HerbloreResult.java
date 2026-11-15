@@ -1,6 +1,7 @@
 package adamski.app;
 
 import adamski.domain.ItemQuantities;
+import adamski.domain.ItemSource;
 import adamski.domain.result.AlchemistAmuletOption;
 import adamski.domain.result.ChainResult;
 import adamski.domain.balance.SecondaryBalance;
@@ -24,9 +25,16 @@ public final class HerbloreResult {
     private final double amuletCharges;
     private final Set<Integer> amuletChainRootItemIds;
 
+    /**
+     * The counted sources nothing has been read from yet, so the totals are missing them - the bank
+     * before it is first opened, say.
+     */
+    private final Set<ItemSource> unreadSources;
+
     public HerbloreResult(ItemQuantities owned, int currentXp, List<ChainResult> chainResults,
                           SecondaryBalance secondaryBalance, List<AlchemistAmuletOption> amuletOptions,
-                          double amuletCharges, Set<Integer> amuletChainRootItemIds) {
+                          double amuletCharges, Set<Integer> amuletChainRootItemIds,
+                          Set<ItemSource> unreadSources) {
         this.owned = owned;
         this.currentXp = currentXp;
         this.chainResults = List.copyOf(chainResults);
@@ -35,5 +43,6 @@ public final class HerbloreResult {
         this.amuletOptions = List.copyOf(amuletOptions);
         this.amuletCharges = amuletCharges;
         this.amuletChainRootItemIds = Set.copyOf(amuletChainRootItemIds);
+        this.unreadSources = Set.copyOf(unreadSources);
     }
 }
