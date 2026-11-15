@@ -18,14 +18,16 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
         name = "Sources",
         description = "Where your items are counted from. Untick any you do not use, such as the bank on an"
             + " ultimate ironman, and the panel stops asking you to open it",
-        position = 9
+        position = 9,
+        closedByDefault = true
     )
     String SOURCES = "sources";
 
     @ConfigSection(
         name = "Secondaries",
         description = "What counts towards the secondaries the rows need",
-        position = 10
+        position = 10,
+        closedByDefault = true
     )
     String SECONDARIES = "secondaries";
 
