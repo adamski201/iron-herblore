@@ -1,3 +1,12 @@
+1.2.0
+Caviar calculation improved
+Add mixes in the new Caviar section
+Mixes are capped by owned potions
+Use up highest XP potions first
+Turn caviar off in settings
+Leave sturgeon out in settings
+Fixed empty inventory never read
+
 1.1.0
 Show potions as (1) to (4) doses
 Inventory is now read

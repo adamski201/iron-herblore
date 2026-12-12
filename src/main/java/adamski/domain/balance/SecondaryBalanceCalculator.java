@@ -11,31 +11,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * What the chains' planned runs will cost in secondaries, netted against what is held - and,
- * optionally, against what other chains make and what precursors held would become.
- */
 public final class SecondaryBalanceCalculator {
     private SecondaryBalanceCalculator() {
     }
 
     /**
-     * @param chainResults         every chain's result - what they demand, and what they make
+     * @param demand               the secondaries the runs need
+     * @param chainResults         every chain's result, for what they make
      * @param owned                what the player holds
-     * @param chainProductsCounted whether what one chain makes counts towards another's secondaries
+     * @param chainProductsCounted whether what the chains make counts towards the demand
      * @param precursors           what can be turned into a secondary and counted as one - empty to
      *                             count none
      */
-    public static SecondaryBalance calculate(List<ChainResult> chainResults, ItemQuantities owned,
-                                             boolean chainProductsCounted, List<SecondaryPrecursor> precursors) {
-        final ItemQuantities demanded = sumDemand(chainResults);
+    public static SecondaryBalance calculate(ItemQuantities demand, List<ChainResult> chainResults,
+                                             ItemQuantities owned, boolean chainProductsCounted,
+                                             List<SecondaryPrecursor> precursors) {
         final Map<Integer, List<ChainContribution>> chainContributionsBySecondary =
                 chainProductsCounted ? chainContributionsBySecondary(chainResults) : Map.of();
         final Map<Integer, List<PrecursorContribution>> precursorContributionsBySecondary =
                 precursorContributionsBySecondary(precursors, owned);
 
         final List<SecondaryBalance.BalanceEntry> entries = new ArrayList<>();
-        demanded.forEach((secondaryItemId, required) -> entries.add(new SecondaryBalance.BalanceEntry(
+        demand.forEach((secondaryItemId, required) -> entries.add(new SecondaryBalance.BalanceEntry(
                 secondaryItemId, required, owned.get(secondaryItemId),
                 chainContributionsBySecondary.getOrDefault(secondaryItemId, List.of()),
                 precursorContributionsBySecondary.getOrDefault(secondaryItemId, List.of()))));
@@ -43,14 +40,25 @@ public final class SecondaryBalanceCalculator {
         return new SecondaryBalance(entries);
     }
 
-    private static ItemQuantities sumDemand(List<ChainResult> chainResults) {
-        ItemQuantities demanded = ItemQuantities.EMPTY;
+    /**
+     * What is left of every item once the demand is met: held, plus what the chains and precursors make
+     * when counted, less the demand. Below 0 where it falls short. The same sum as
+     * {@link SecondaryBalance.BalanceEntry#net()}, but for every item, demanded or not.
+     */
+    public static ItemQuantities sumAvailable(ItemQuantities demand, List<ChainResult> chainResults,
+                                              ItemQuantities owned, boolean chainProductsCounted,
+                                              List<SecondaryPrecursor> precursors) {
+        final Map<Integer, Double> available = new HashMap<>(owned.asMap());
 
-        for (ChainResult chainResult : chainResults) {
-            demanded = demanded.plus(chainResult.getSecondaryDemand());
+        if (chainProductsCounted) {
+            chainContributionsBySecondary(chainResults).forEach((itemId, chains) -> chains.forEach(
+                    chain -> available.merge(itemId, chain.getMakes(), Double::sum)));
         }
+        precursorContributionsBySecondary(precursors, owned).forEach((itemId, held) -> held.forEach(
+                precursor -> available.merge(itemId, precursor.getMakes(), Double::sum)));
+        demand.forEach((itemId, demanded) -> available.merge(itemId, -demanded, Double::sum));
 
-        return demanded;
+        return ItemQuantities.of(available);
     }
 
     /**

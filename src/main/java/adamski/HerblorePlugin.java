@@ -73,6 +73,7 @@ public class HerblorePlugin extends Plugin {
         app.addResultListener(panel);
         app.addSelectionListener(appStatePersistence);
         app.addAmuletListener(appStatePersistence);
+        app.addCaviarListener(appStatePersistence);
 
         // already logged in when the plugin is switched on, so no profile change is coming
         clientThread.invoke(appStatePersistence::load);
@@ -94,6 +95,7 @@ public class HerblorePlugin extends Plugin {
 
         app.removeSelectionListener(appStatePersistence);
         app.removeAmuletListener(appStatePersistence);
+        app.removeCaviarListener(appStatePersistence);
         app.removeResultListener(panel);
         clientToolbar.removeNavigation(navButton);
         panel = null;
@@ -113,6 +115,8 @@ public class HerblorePlugin extends Plugin {
                 config.countSecondariesMadeByRows(),
                 config.countSecondaryPrecursors(),
                 config.lavaShardsPerScale(),
+                config.countCaviar(),
+                config.countSturgeon(),
                 config.caviarSuccessRate() / 100.0,
                 seedYields(),
                 config.countSeeds(),

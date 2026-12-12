@@ -18,6 +18,19 @@ public final class ChainResultCalculator {
     }
 
     /**
+     * @return the secondaries every chain's runs demand, summed
+     */
+    public static ItemQuantities sumSecondaryDemandAcross(List<ChainResult> chainResults) {
+        ItemQuantities demanded = ItemQuantities.EMPTY;
+
+        for (ChainResult chainResult : chainResults) {
+            demanded = demanded.plus(chainResult.getSecondaryDemand());
+        }
+
+        return demanded;
+    }
+
+    /**
      * @param chains recipe chains
      * @param owned  items the player owns
      * @return one result per chain, in the order the chains were given, with chains nothing is

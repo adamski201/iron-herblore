@@ -7,6 +7,7 @@ import adamski.domain.route.RecipeSelection;
 import javax.inject.Singleton;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 @Singleton
@@ -14,6 +15,7 @@ public class HerbloreStore {
     private final Map<ItemSource, ItemQuantities> itemsBySource = new EnumMap<>(ItemSource.class);
     private RecipeSelection selection = RecipeSelection.ALL_DEFAULT;
     private Map<Integer, Integer> amuletDosesByRecipeId = Map.of();
+    private List<Integer> caviarMixRecipeIds = List.of();
     private HerbloreSettings settings = HerbloreSettings.DEFAULT;
     private int currentXp;
 
@@ -72,6 +74,24 @@ public class HerbloreStore {
      */
     public Map<Integer, Integer> amuletDoses() {
         return amuletDosesByRecipeId;
+    }
+
+    /**
+     * @return true if it differs from what is already held
+     */
+    public boolean updateCaviarMixes(List<Integer> next) {
+        if (next.equals(caviarMixRecipeIds)) return false;
+
+        caviarMixRecipeIds = List.copyOf(next);
+
+        return true;
+    }
+
+    /**
+     * @return the mixes caviar is spent on, in the order it is spent. Immutable.
+     */
+    public List<Integer> caviarMixes() {
+        return caviarMixRecipeIds;
     }
 
     /**

@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * Which family a row belongs to, for ordering only: a row fed by ranarr seeds sits with the ranarr
- * rows. Herbs by level, then coral, then rows of no family, then caviar.
+ * rows. Herbs by level, then coral, then rows of no family.
  */
 final class RowFamilies {
     private static final Map<Integer, Integer> FAMILY_BY_ITEM_ID = new HashMap<>();
@@ -41,8 +41,6 @@ final class RowFamilies {
         family(ItemID.CORAL_UMBRAL, ItemID.CORAL_UMBRAL_FRAG, ItemID.UMBRALVIAL);
 
         FAMILY_ORDER.add(THE_REST);
-
-        family(ItemID.BRUT_CAVIAR, ItemID.BRUT_STURGEON);
     }
 
     private RowFamilies() {

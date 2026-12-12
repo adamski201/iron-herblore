@@ -4,17 +4,20 @@ import adamski.domain.result.AlchemistAmuletOption;
 import adamski.domain.result.ChainItemXp;
 import adamski.domain.result.ChainRecipeXp;
 import adamski.domain.result.ChainResult;
+import adamski.data.CaviarMixes;
 import adamski.data.PotionDoses;
 import adamski.domain.ItemQuantities;
 import adamski.domain.Recipe;
 import adamski.domain.RecipeTag;
 import adamski.domain.balance.SecondaryBalance;
+import adamski.domain.caviar.CaviarResult;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.IntFunction;
 import java.util.regex.Pattern;
@@ -189,6 +192,37 @@ final class RowViewFactory {
                 .collect(Collectors.toList());
 
         return new AmuletView(charges, lines);
+    }
+
+    /**
+     * Mixes keep their plain name, like the product menu: the line counts xp, not mixes. Their potions
+     * are counted in the size chosen. The options are asked of the result, as the product menus are of
+     * the graph - from the plain table, as they read nothing a modifier changes.
+     */
+    CaviarView caviarOf(CaviarResult caviar) {
+        final List<CaviarView.Line> lines = caviar.getMixResults().stream()
+                .map(mix -> new CaviarView.Line(
+                        mix.getRecipeId(),
+                        shownItemIdOf(mix.getMixItemId()),
+                        plainNameOf.apply(mix.getMixItemId()),
+                        mix.getXp(),
+                        nameOf(mix.getPotionItemId()),
+                        shownQuantityOf(mix.getPotionItemId(), mix.getPotionDosesUsed()),
+                        shownQuantityOf(mix.getPotionItemId(), mix.getPotionDosesAvailable())))
+                .collect(Collectors.toList());
+
+        final Set<Integer> listed = lines.stream().map(CaviarView.Line::getRecipeId).collect(Collectors.toSet());
+        final List<CaviarView.Option> options = caviar.findOptions(CaviarMixes.all()).stream()
+                .filter(option -> !listed.contains(option.getRecipeId()))
+                .map(option -> new CaviarView.Option(
+                        option.getRecipeId(),
+                        shownItemIdOf(option.getMixItemId()),
+                        plainNameOf.apply(option.getMixItemId()),
+                        nameOf(option.getPotionItemId()),
+                        shownQuantityOf(option.getPotionItemId(), option.getPotionDosesAvailable())))
+                .collect(Collectors.toList());
+
+        return new CaviarView(caviar.getXp(), caviar.caviarAvailable(), caviar.getCaviarLeft(), lines, options);
     }
 
     /**

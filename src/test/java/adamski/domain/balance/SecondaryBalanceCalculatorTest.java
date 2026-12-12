@@ -2,6 +2,7 @@ package adamski.domain.balance;
 
 import adamski.domain.result.ChainItemXp;
 import adamski.domain.result.ChainResult;
+import adamski.domain.result.ChainResultCalculator;
 import adamski.domain.ItemQuantities;
 import adamski.domain.SecondaryPrecursor;
 import adamski.domain.balance.SecondaryBalance.ChainContribution;
@@ -134,11 +135,36 @@ public class SecondaryBalanceCalculatorTest {
 
     @Test
     public void notCountingChainProductsIsTheBalanceWithoutThem() {
-        final SecondaryBalance balance = SecondaryBalanceCalculator.calculate(
-                List.of(needing(70, 50, 10), making(71, 50, 6)), owned(), false, List.of());
+        final SecondaryBalance balance = balanceOf(List.of(needing(70, 50, 10), making(71, 50, 6)),
+                owned(), false, List.of());
 
         assertTrue(entryOf(balance, 50).getChainContributions().isEmpty());
         assertEquals(-10.0, balance.getNet().get(50), DELTA);
+    }
+
+    /**
+     * Demand need not come from a chain - the caviar mixes' potions are added to it - and is netted
+     * the same way.
+     */
+    @Test
+    public void demandFromOutsideTheChainsIsNettedToo() {
+        final List<ChainResult> chains = List.of(making(71, 50, 6));
+        final SecondaryBalance balance = SecondaryBalanceCalculator.calculate(
+                ItemQuantities.of(Map.of(50, 10.0)), chains, owned(50, 3), true, List.of());
+
+        assertEquals(10.0, entryOf(balance, 50).getQtyDemanded(), DELTA);
+        assertEquals(-1.0, balance.getNet().get(50), DELTA); // 3 held + 6 made - 10
+    }
+
+    @Test
+    public void whatIsAvailableIsHeldPlusMadeLessTheDemand() {
+        final List<ChainResult> chains = List.of(needing(70, 50, 10), making(71, 50, 6));
+
+        final ItemQuantities available = SecondaryBalanceCalculator.sumAvailable(
+                ChainResultCalculator.sumSecondaryDemandAcross(chains), chains, owned(50, 20, 60, 5), true, List.of());
+
+        assertEquals(16.0, available.get(50), DELTA);
+        assertEquals(5.0, available.get(60), DELTA); // demanded by nothing, still available
     }
 
     // --- precursors ---------------------------------------------------------
@@ -208,11 +234,20 @@ public class SecondaryBalanceCalculatorTest {
      * Chain products counted, precursors not.
      */
     private static SecondaryBalance calculate(ItemQuantities owned, ChainResult... chains) {
-        return SecondaryBalanceCalculator.calculate(Arrays.asList(chains), owned, true, List.of());
+        return balanceOf(Arrays.asList(chains), owned, true, List.of());
     }
 
     private static SecondaryBalance calculateCounting(ItemQuantities owned, ChainResult... chains) {
-        return SecondaryBalanceCalculator.calculate(Arrays.asList(chains), owned, true, PRECURSORS);
+        return balanceOf(Arrays.asList(chains), owned, true, PRECURSORS);
+    }
+
+    /**
+     * The chains' own demand, as the app sums it.
+     */
+    private static SecondaryBalance balanceOf(List<ChainResult> chains, ItemQuantities owned,
+                                              boolean chainProductsCounted, List<SecondaryPrecursor> precursors) {
+        return SecondaryBalanceCalculator.calculate(ChainResultCalculator.sumSecondaryDemandAcross(chains), chains, owned,
+                chainProductsCounted, precursors);
     }
 
     /**

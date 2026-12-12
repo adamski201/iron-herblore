@@ -42,7 +42,7 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
 
     @ConfigSection(
         name = "Caviar",
-        description = "How caviar is made from leaping sturgeon",
+        description = "Barbarian mixes made from caviar and leaping sturgeon",
         position = 12,
         closedByDefault = true
     )
@@ -95,6 +95,31 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
         return PotionSizeSetting.ONE;
     }
 
+    @ConfigItem(
+        keyName = "countCaviar",
+        name = "Count caviar",
+        description = "Spends caviar and leaping sturgeon on the barbarian mixes you list in the panel's"
+            + " Caviar section. Off, caviar counts for nothing and the section is hidden; your list is kept",
+        section = CAVIAR,
+        position = 0
+    )
+    default boolean countCaviar()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+        keyName = "countSturgeon",
+        name = "Count leaping sturgeon",
+        description = "Counts leaping sturgeon as the caviar they cut into, at the success rate below",
+        section = CAVIAR,
+        position = 1
+    )
+    default boolean countSturgeon()
+    {
+        return true;
+    }
+
     @Range(max = 100)
     @Units(Units.PERCENT)
     @ConfigItem(
@@ -103,7 +128,7 @@ public interface HerbloreConfig extends net.runelite.client.config.Config
         description = "How often cutting a leaping sturgeon gives caviar. Always 100% from 80 Cooking;"
             + " lower it if you will cut them below that",
         section = CAVIAR,
-        position = 0
+        position = 2
     )
     default int caviarSuccessRate()
     {

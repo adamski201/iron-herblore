@@ -10,13 +10,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 public class PrescriptionGogglesTest {
-    private static final Map<Integer, Recipe> RECIPES_BY_ID = Recipes.all().stream()
+    private static final Map<Integer, Recipe> RECIPES_BY_ID = Stream.concat(
+                    Recipes.all().stream(), CaviarMixes.all().stream())
             .collect(Collectors.toMap(Recipe::getId, Function.identity()));
 
     /**

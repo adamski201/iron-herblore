@@ -44,7 +44,7 @@ public class HerbloreRecipesTest {
 
     /**
      * "Count seeds and frags" drops exactly these. A leaping sturgeon is cut, not grown, so it
-     * needs no farming run and must stay.
+     * needs no farming run and must stay - it counts as caviar.
      */
     @Test
     public void theSeedsAreExactlyThoseWithAYieldSetting() {
@@ -86,20 +86,23 @@ public class HerbloreRecipesTest {
     public void everyRecipeIdIsUnique() {
         final Set<Integer> seen = new HashSet<>();
 
-        for (Recipe recipe : Recipes.all()) {
+        final List<Recipe> everyRecipe = new ArrayList<>(Recipes.all());
+        everyRecipe.addAll(CaviarMixes.all());
+        for (Recipe recipe : everyRecipe) {
             assertTrue("recipe id " + recipe.getId() + " is used twice", seen.add(recipe.getId()));
         }
     }
 
     /**
      * Levels are game facts from the wiki, filled in for every Herblore recipe so anything that
-     * comes to read them can trust a 0. Only growing and cutting are not Herblore, and stay at 0.
+     * comes to read them can trust a 0. Only growing is not Herblore, and stays at 0.
      */
     @Test
     public void everyHerbloreRecipeHasALevel() {
-        for (Recipe recipe : Recipes.all()) {
-            final boolean herblore = recipe.getTag() != RecipeTag.SEED
-                    && recipe.getId() != Recipes.CUT_LEAPING_STURGEON_RECIPE_ID;
+        final List<Recipe> everyRecipe = new ArrayList<>(Recipes.all());
+        everyRecipe.addAll(CaviarMixes.all());
+        for (Recipe recipe : everyRecipe) {
+            final boolean herblore = recipe.getTag() != RecipeTag.SEED;
 
             assertEquals("recipe " + recipe.getId() + (herblore ? " has no level" : " is not Herblore"),
                     herblore, recipe.getLevel() > 0);

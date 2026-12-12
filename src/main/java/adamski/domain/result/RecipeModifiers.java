@@ -24,17 +24,25 @@ public final class RecipeModifiers {
             final List<Recipe> recipes = new ArrayList<>(chain.getRecipes().size());
 
             for (Recipe recipe : chain.getRecipes()) {
-                Recipe modified = recipe;
-                for (UnaryOperator<Recipe> modifier : modifiers) {
-                    modified = modifier.apply(modified);
-                }
-                recipes.add(modified);
+                recipes.add(applyTo(recipe, modifiers));
             }
 
             applied.add(new RecipeChain(chain.getRootItemId(), recipes));
         }
 
         return applied;
+    }
+
+    /**
+     * Passes one recipe through the modifiers in list order - for recipes outside any chain, such as
+     * the caviar mixes.
+     */
+    public static Recipe applyTo(Recipe recipe, List<UnaryOperator<Recipe>> modifiers) {
+        Recipe modified = recipe;
+        for (UnaryOperator<Recipe> modifier : modifiers) {
+            modified = modifier.apply(modified);
+        }
+        return modified;
     }
 
     /**

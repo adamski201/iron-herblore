@@ -1,5 +1,6 @@
 package adamski.ui;
 
+import adamski.data.CaviarMixes;
 import adamski.domain.result.AlchemistAmuletOption;
 import adamski.domain.result.ChainItemXp;
 import adamski.domain.result.ChainRecipeXp;
@@ -11,6 +12,8 @@ import adamski.domain.RecipeTag;
 import adamski.domain.balance.SecondaryBalance;
 import adamski.domain.balance.SecondaryBalance.ChainContribution;
 import adamski.domain.balance.SecondaryBalance.PrecursorContribution;
+import adamski.domain.caviar.CaviarMixResult;
+import adamski.domain.caviar.CaviarResult;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -19,6 +22,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -297,5 +301,81 @@ public class RowViewFactoryTest {
     private static Recipe recipeMaking(int productItemId, RecipeTag tag, int level) {
         return new Recipe(productItemId, new Ingredient(HERB, 1), new Ingredient[0],
                 new Ingredient(productItemId, 1), tag, 0f, level);
+    }
+
+    private static final Map<Integer, String> CAVIAR_NAMES = Map.of(
+            ItemID.BRUTAL_1DOSEPRAYERRESTORE, "Prayer mix(1)",
+            ItemID.BRUTAL_2DOSEPRAYERRESTORE, "Prayer mix(2)",
+            ItemID._1DOSEPRAYERRESTORE, "Prayer potion(1)",
+            ItemID._2DOSEPRAYERRESTORE, "Prayer potion(2)",
+            ItemID.BRUTAL_1DOSE1ENERGY, "Energy mix(1)",
+            ItemID._1DOSE1ENERGY, "Energy potion(1)",
+            ItemID.BRUTAL_2DOSE1ENERGY, "Energy mix(2)",
+            ItemID._2DOSE1ENERGY, "Energy potion(2)");
+
+    private static final CaviarResult PRAYER_MIXES = new CaviarResult(8, 2,
+            List.of(new CaviarMixResult(99, ItemID.BRUTAL_1DOSEPRAYERRESTORE, ItemID._1DOSEPRAYERRESTORE,
+                    5, 145, 5, 10, 10, true)),
+            ItemQuantities.of(Map.of(ItemID._1DOSE1ENERGY, 6.0)));
+
+    // the options come from the whole mix table, so every other item gets a stand-in name
+    private static String caviarNameOf(int itemId) {
+        return CAVIAR_NAMES.getOrDefault(itemId, "Other(1)");
+    }
+
+    @Test
+    public void aCaviarLineNamesItsMixAndThePotionItUsed() {
+        final CaviarView caviar = new RowViewFactory(RowViewFactoryTest::caviarNameOf, Map.of()).caviarOf(PRAYER_MIXES);
+
+        final CaviarView.Line line = caviar.getLines().get(0);
+        assertEquals("Prayer mix", line.getName());
+        assertEquals("Prayer potion", line.getPotionName());
+        assertEquals(10, line.getPotionUsed(), DELTA);
+        assertEquals(10, caviar.getCaviarAvailable(), DELTA);
+        assertEquals(5, caviar.getCaviarLeft(), DELTA);
+    }
+
+    @Test
+    public void aMixOnTheListIsNotOfferedAgain() {
+        final CaviarView caviar = new RowViewFactory(RowViewFactoryTest::caviarNameOf, Map.of()).caviarOf(PRAYER_MIXES);
+
+        final List<Integer> offered = caviar.getOptions().stream()
+                .map(CaviarView.Option::getRecipeId).collect(Collectors.toList());
+        assertFalse(offered.contains(99));
+        assertEquals(CaviarMixes.all().size() - 1, offered.size());
+    }
+
+    @Test
+    public void anOptionShowsWhatTheListLeavesOfItsPotion() {
+        final CaviarView caviar = new RowViewFactory(RowViewFactoryTest::caviarNameOf, Map.of()).caviarOf(PRAYER_MIXES);
+
+        final CaviarView.Option energy = caviar.getOptions().stream()
+                .filter(option -> option.getRecipeId() == 95).findFirst().orElseThrow();
+        assertEquals("Energy mix", energy.getName());
+        assertEquals(6, energy.getPotionAvailable(), DELTA);
+    }
+
+    @Test
+    public void caviarPotionsAreCountedInTheSizeShown() {
+        final CaviarView caviar = new RowViewFactory(RowViewFactoryTest::caviarNameOf, Map.of(), 2).caviarOf(PRAYER_MIXES);
+
+        final CaviarView.Line line = caviar.getLines().get(0);
+        assertEquals("Prayer potion(2)", line.getPotionName());
+        assertEquals(5, line.getPotionUsed(), DELTA);
+        // the mix keeps its plain name; its sprite shows the size
+        assertEquals("Prayer mix", line.getName());
+        assertEquals(ItemID.BRUTAL_2DOSEPRAYERRESTORE, line.getIconItemId());
+    }
+
+    @Test
+    public void movingAndRemovingAMixKeepsTheRestInOrder() {
+        final CaviarView caviar = new CaviarView(0, 0, 0, List.of(
+                new CaviarView.Line(95, 0, "a", 0, "", 0, 0),
+                new CaviarView.Line(99, 0, "b", 0, "", 0, 0),
+                new CaviarView.Line(113, 0, "c", 0, "", 0, 0)), List.of());
+
+        assertEquals(List.of(99, 95, 113), CaviarPanel.moved(caviar, 1, -1));
+        assertEquals(List.of(95, 113, 99), CaviarPanel.moved(caviar, 1, 1));
+        assertEquals(List.of(95, 113), CaviarPanel.removed(caviar, 1));
     }
 }

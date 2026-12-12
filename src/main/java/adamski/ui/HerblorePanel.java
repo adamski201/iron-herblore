@@ -87,11 +87,14 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     private final JPanel rows = new JPanel(new DynamicGridLayout(0, 1, 0, 3));
     private final JPanel secondaries = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
     private final JPanel amulet = new JPanel(new BorderLayout(0, 2));
+    private final JPanel caviar = new JPanel(new BorderLayout(0, 2));
 
     // What is open is kept here, because rows and sections are rebuilt for every result
     private final Set<Integer> expandedRootItemIds = new HashSet<>();
     private final Set<Integer> expandedSecondaryItemIds = new HashSet<>();
     private boolean amuletExpanded;
+    // open, since the list starts empty and has to be set up before caviar counts for anything
+    private boolean caviarExpanded = true;
     private boolean recipesExpanded = true;
     private boolean secondariesExpanded = true;
 
@@ -193,13 +196,21 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         rows.setOpaque(false);
         amulet.setOpaque(false);
         amulet.setBorder(new EmptyBorder(10, 0, 0, 0));
+        caviar.setOpaque(false);
+        caviar.setBorder(new EmptyBorder(10, 0, 0, 0));
         secondaries.setOpaque(false);
         secondaries.setBorder(new EmptyBorder(10, 0, 0, 0));
 
+        // under the rows: secondaries, the amulet, then caviar last, since it runs on what the rows leave
+        final JPanel last = new JPanel(new BorderLayout());
+        last.setOpaque(false);
+        last.add(amulet, BorderLayout.NORTH);
+        last.add(caviar, BorderLayout.CENTER);
+
         final JPanel below = new JPanel(new BorderLayout());
         below.setOpaque(false);
-        below.add(amulet, BorderLayout.NORTH);
-        below.add(secondaries, BorderLayout.CENTER);
+        below.add(secondaries, BorderLayout.NORTH);
+        below.add(last, BorderLayout.CENTER);
 
         final JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);
@@ -297,12 +308,13 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
 
         final List<SecondaryView> secondaryViews = rowViewFactory.secondariesOf(result.getSecondaryBalance());
         final AmuletView amuletView = rowViewFactory.amuletOf(result.getAmuletOptions(), result.getAmuletCharges());
+        final CaviarView caviarView = rowViewFactory.caviarOf(result.getCaviar());
         final Integer pickedOnRootItemId = pickingOnRootItemId;
         final String unreadLine = unreadLineOf(result.getUnreadSources());
 
         SwingUtilities.invokeLater(() -> {
             final Runnable render = () -> render(xpBarView, rowViews, pickedOnRootItemId, secondaryViews, amuletView,
-                    unreadLine);
+                    caviarView, unreadLine);
 
             if (active) {
                 render.run();
@@ -328,7 +340,8 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     }
 
     private void render(XpBarView xpBarView, List<RowView> rowViews, Integer pickedOnRootItemId,
-                        List<SecondaryView> secondaryViews, AmuletView amuletView, String unreadLine) {
+                        List<SecondaryView> secondaryViews, AmuletView amuletView, CaviarView caviarView,
+                        String unreadLine) {
         noData.setText(unreadLine);
         noData.setVisible(unreadLine != null);
         xpBar.setVisible(true);
@@ -343,6 +356,15 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
                 rowViews.stream().map(RowView::getRootItemId).collect(Collectors.toList()),
                 pickedOnRootItemId);
         drawRows(rowByRootItemId);
+
+        caviar.removeAll();
+        // only with caviar to spend: a saved list with none, before the bank is read, would show all zeros
+        if (caviarView.getCaviarAvailable() > 0) {
+            final CaviarPanel mixes = new CaviarPanel(caviarView, this::setCaviarMixes, this::spriteOf);
+            mixes.setVisible(caviarExpanded);
+            caviar.add(caviarHeadingOf(caviarView, mixes), BorderLayout.NORTH);
+            caviar.add(mixes, BorderLayout.CENTER);
+        }
 
         amulet.removeAll();
         if (!amuletView.getLines().isEmpty()) {
@@ -402,6 +424,25 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
 
     private void clearAmuletDoses(int recipeId) {
         clientThread.invoke(() -> app.clearAmuletDoses(recipeId));
+    }
+
+    private void setCaviarMixes(List<Integer> mixRecipeIds) {
+        clientThread.invoke(() -> app.setCaviarMixes(mixRecipeIds));
+    }
+
+    private JPanel caviarHeadingOf(CaviarView caviarView, CaviarPanel mixes) {
+        final JLabel xp = new JLabel(Math.round(caviarView.getXp()) == 0
+                ? ""
+                : Amounts.abbreviate(caviarView.getXp()) + " xp");
+        xp.setFont(FontManager.getRunescapeSmallFont());
+        xp.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+
+        return new SectionHeading("Caviar", caviarExpanded, expanded -> {
+            caviarExpanded = expanded;
+            mixes.setVisible(expanded);
+            caviar.revalidate();
+            caviar.repaint();
+        }, xp, null);
     }
 
     private JPanel amuletHeadingOf(AmuletView amuletView, AmuletPanel choices) {

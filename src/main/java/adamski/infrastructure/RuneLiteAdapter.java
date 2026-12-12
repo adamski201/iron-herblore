@@ -1,6 +1,7 @@
 package adamski.infrastructure;
 
 import adamski.app.HerbloreApp;
+import adamski.data.CaviarMixes;
 import adamski.data.Recipes;
 import adamski.data.PotionDoses;
 import adamski.data.SecondaryPrecursors;
@@ -12,6 +13,7 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ClientTick;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.StatChanged;
@@ -74,6 +76,15 @@ public class RuneLiteAdapter {
         app.updateCurrentXp(client.getSkillExperience(Skill.HERBLORE));
     }
 
+    @Subscribe
+    public void onGameStateChanged(GameStateChanged event) {
+        // the client sends the inventory only when it holds something, so an empty one at login would never be read.
+        // A non-empty one arrives after this and replaces it.
+        if (event.getGameState() == GameState.LOGGED_IN) {
+            readInventory();
+        }
+    }
+
     public void readInventory() {
         if (client.getGameState() != GameState.LOGGED_IN) return;
 
@@ -123,7 +134,8 @@ public class RuneLiteAdapter {
             final var unnotedId = itemManager.canonicalize(id); // Merge noted items into unnoted form
             final var doses = item.getQuantity() * PotionDoses.doses(unnotedId);
             final var canonicalId = PotionDoses.canonicalId(unnotedId); // Reduce dose variants to 1-dose units
-            if (!Recipes.isRelevantItem(canonicalId) && !SecondaryPrecursors.isPrecursor(canonicalId)) continue; // Filter for domain-relevant items
+            if (!Recipes.isRelevantItem(canonicalId) && !CaviarMixes.isRelevantItem(canonicalId)
+                    && !SecondaryPrecursors.isPrecursor(canonicalId)) continue; // Filter for domain-relevant items
 
             items.merge(canonicalId, doses, Integer::sum);
         }

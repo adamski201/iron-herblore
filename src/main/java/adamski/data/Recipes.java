@@ -26,9 +26,6 @@ public final class Recipes {
      */
     public static final double DEFAULT_CORAL_YIELD = 25;
 
-    // The following recipe IDs are referenced outside of this class
-    public static final int CUT_LEAPING_STURGEON_RECIPE_ID = 137;
-
     private static final List<Recipe> RECIPES = Arrays.asList(
             // --- degrime -------------------------------------------------
             new Recipe(1, new Ingredient(ItemID.UNIDENTIFIED_GUAM, 1), NONE, new Ingredient(ItemID.GUAM_LEAF, 1), DEGRIME, 2.5f, 3),
@@ -218,54 +215,6 @@ public final class Recipes {
             new Recipe(94, new Ingredient(ItemID._1DOSEANCIENTBREW, 1), new Ingredient[]{new Ingredient(ItemID.ANCIENT_ESSENCE, 20)},
                     new Ingredient(ItemID._1DOSEFORGOTTENBREW, 1), POTION, 36f, 91),
 
-            // --- caviar mixes --------------------------------------------
-            new Recipe(95, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE1ENERGY, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1ENERGY, 2), CAVIAR, 23f, 29),
-            new Recipe(96, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE1DEFENSE, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1DEFENSE, 2), CAVIAR, 25f, 33),
-            new Recipe(97, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE1AGILITY, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1AGILITY, 2), CAVIAR, 27f, 37),
-            new Recipe(98, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSECOMBAT, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSECOMBAT, 2), CAVIAR, 28f, 40),
-            new Recipe(99, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSEPRAYERRESTORE, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSEPRAYERRESTORE, 2), CAVIAR, 29f, 42),
-            new Recipe(100, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2ATTACK, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2ATTACK, 2), CAVIAR, 33f, 47),
-            new Recipe(101, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2ANTIPOISON, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2ANTIPOISON, 2), CAVIAR, 35f, 51),
-            new Recipe(102, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSEFISHERSPOTION, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSEFISHERSPOTION, 2), CAVIAR, 38f, 53),
-            new Recipe(103, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2ENERGY, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2ENERGY, 2), CAVIAR, 39f, 56),
-            new Recipe(104, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSEHUNTING, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1HUNTING, 2), CAVIAR, 40f, 58),
-            new Recipe(105, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2STRENGTH, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2STRENGTH, 2), CAVIAR, 42f, 59),
-            new Recipe(106, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2RESTORE, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2RESTORE, 2), CAVIAR, 48f, 67),
-            new Recipe(107, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2DEFENSE, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2DEFENSE, 2), CAVIAR, 50f, 71),
-            new Recipe(108, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID.ANTIDOTE_1, 2)},
-                    new Ingredient(ItemID.BRUTAL_ANTIDOTE_1, 2), CAVIAR, 52f, 74),
-            new Recipe(109, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE1ANTIDRAGON, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1ANTIDRAGON, 2), CAVIAR, 53f, 75),
-            new Recipe(110, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSERANGERSPOTION, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSERANGERSPOTION, 2), CAVIAR, 54f, 80),
-            new Recipe(111, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE1MAGIC, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE1MAGIC, 2), CAVIAR, 57f, 83),
-            new Recipe(112, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSEPOTIONOFZAMORAK, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSEPOTIONOFZAMORAK, 2), CAVIAR, 58f, 85),
-            new Recipe(113, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSESTAMINA, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSESTAMINA, 2), CAVIAR, 60f, 86),
-            new Recipe(114, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE2ANTIDRAGON, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE2ANTIDRAGON, 2), CAVIAR, 61f, 91),
-            new Recipe(115, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSEANCIENTBREW, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSEANCIENTBREW, 2), CAVIAR, 63f, 92),
-            new Recipe(116, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE3ANTIDRAGON, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE3ANTIDRAGON, 2), CAVIAR, 70f, 98),
-            new Recipe(117, new Ingredient(ItemID.BRUT_CAVIAR, 1), new Ingredient[]{new Ingredient(ItemID._1DOSE4ANTIDRAGON, 2)},
-                    new Ingredient(ItemID.BRUTAL_1DOSE4ANTIDRAGON, 2), CAVIAR, 78f, 99),
-
             // --- seeds -> grimy herbs ------------------------------------
             new Recipe(118, new Ingredient(ItemID.GUAM_SEED, 1), NONE, new Ingredient(ItemID.UNIDENTIFIED_GUAM, DEFAULT_HERB_YIELD), SEED, 0f, 0),
             new Recipe(119, new Ingredient(ItemID.MARRENTILL_SEED, 1), NONE, new Ingredient(ItemID.UNIDENTIFIED_MARENTILL, DEFAULT_HERB_YIELD), SEED, 0f, 0),
@@ -286,11 +235,7 @@ public final class Recipes {
             // --- frags -> coral -------------------------------------------------
             new Recipe(133, new Ingredient(ItemID.CORAL_ELKHORN_FRAG, 1), NONE, new Ingredient(ItemID.CORAL_ELKHORN, DEFAULT_CORAL_YIELD), SEED, 0f, 0),
             new Recipe(134, new Ingredient(ItemID.CORAL_PILLAR_FRAG, 1), NONE, new Ingredient(ItemID.CORAL_PILLAR, DEFAULT_CORAL_YIELD), SEED, 0f, 0),
-            new Recipe(135, new Ingredient(ItemID.CORAL_UMBRAL_FRAG, 1), NONE, new Ingredient(ItemID.CORAL_UMBRAL, DEFAULT_CORAL_YIELD), SEED, 0f, 0),
-
-            // --- leaping sturgeon -> caviar ------------------------------
-            // Always succeeds from 80 Cooking; below that, the success rate setting is its yield
-            new Recipe(CUT_LEAPING_STURGEON_RECIPE_ID, new Ingredient(ItemID.BRUT_STURGEON, 1), NONE, new Ingredient(ItemID.BRUT_CAVIAR, 1), MISC, 0f, 0)
+            new Recipe(135, new Ingredient(ItemID.CORAL_UMBRAL_FRAG, 1), NONE, new Ingredient(ItemID.CORAL_UMBRAL, DEFAULT_CORAL_YIELD), SEED, 0f, 0)
     );
 
     /**

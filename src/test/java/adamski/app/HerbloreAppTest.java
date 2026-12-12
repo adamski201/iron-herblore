@@ -13,6 +13,8 @@ import adamski.domain.result.ChainItemXp;
 import adamski.domain.result.ChainRecipeXp;
 import adamski.domain.balance.SecondaryBalance;
 import adamski.domain.balance.SecondaryBalance.ChainContribution;
+import adamski.domain.caviar.CaviarMixResult;
+import adamski.domain.caviar.CaviarResult;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Before;
 import org.junit.Test;
@@ -40,7 +42,7 @@ public class HerbloreAppTest {
     private static final double DELTA = 0.0001;
 
     /**
-     * r5 degrime 7.5, r20 unf 0, r44 defence potion 75. Terminal - caviar mixes run off caviar.
+     * r5 degrime 7.5, r20 unf 0, r44 defence potion 75. Terminal - caviar mixes are not a row.
      */
     private static final double GRIMY_RANARR_XP = 82.5;
 
@@ -80,24 +82,128 @@ public class HerbloreAppTest {
         assertEquals(75.0, xpByRecipe(result).get(44), DELTA); // defence potion
     }
 
+    /**
+     * Nothing is optimistic out of the box: caviar makes nothing until the player lists a mix.
+     */
     @Test
-    public void caviarMixesAreDrivenByCaviarNotByThePotion() {
-        // A defence potion on its own goes nowhere - the mix consumes brutal caviar
-        assertEquals(0, bank(items(ItemID._1DOSE1DEFENSE, 10)).getTotalXp(), DELTA);
+    public void caviarMakesNothingUntilAMixIsListed() {
+        final HerbloreResult result = bank(caviarAndPotions(10, ItemID._1DOSE1ENERGY, 100));
 
-        // r95 energy mix, first caviar recipe in the table, 23xp per caviar
-        final HerbloreResult caviar = bank(items(ItemID.BRUT_CAVIAR, 4));
-
-        assertEquals(92.0, caviar.getTotalXp(), DELTA);
-        assertEquals(92.0, xpByRecipe(caviar).get(95), DELTA);
+        assertEquals(0, result.getTotalXp(), DELTA);
+        assertEquals(10, result.getCaviar().getCaviarLeft(), DELTA);
+        assertTrue(result.getChainResults().isEmpty());
     }
 
     @Test
-    public void onlyOneCaviarMixIsReachableUntilConfigLands() {
-        // All 23 mixes share brutal caviar, so first in table order takes the lot
-        final HerbloreResult result = bank(items(ItemID.BRUT_CAVIAR, 1));
+    public void caviarIsSpentDownTheList() {
+        // r95 energy mix, 23xp; r99 prayer mix, 29xp. 6 energy doses make 3, the other 7 caviar go to prayer
+        final Map<Integer, Integer> bank = caviarAndPotions(10, ItemID._1DOSE1ENERGY, 6);
+        bank.put(ItemID._1DOSEPRAYERRESTORE, 100);
+        bank(bank);
 
-        assertEquals(1, xpByRecipe(result).size());
+        app.setCaviarMixes(List.of(95, 99));
+
+        final CaviarResult caviar = app.getResult().getCaviar();
+        assertEquals(3, caviar.getMixResults().get(0).getRuns(), DELTA);
+        assertEquals(7, caviar.getMixResults().get(1).getRuns(), DELTA);
+        assertEquals(3 * 23 + 7 * 29, app.getResult().getTotalXp(), DELTA);
+    }
+
+    @Test
+    public void aPotionOnItsOwnMakesNoMix() {
+        bank(items(ItemID._1DOSE1DEFENSE, 10));
+        app.setCaviarMixes(List.of(96));
+
+        assertEquals(0, app.getResult().getTotalXp(), DELTA);
+    }
+
+    @Test
+    public void anythingNotAMixIsKeptOffTheList() {
+        final List<List<Integer>> told = listenForCaviar();
+
+        app.setCaviarMixes(Arrays.asList(99, 44, 99, null, 95));
+
+        assertEquals(List.of(List.of(99, 95)), told);
+    }
+
+    @Test
+    public void anUnchangedListTellsNoOne() {
+        app.setCaviarMixes(List.of(95));
+        final List<List<Integer>> told = listenForCaviar();
+
+        app.setCaviarMixes(List.of(95));
+
+        assertTrue(told.isEmpty());
+    }
+
+    @Test
+    public void aRestoredListIsNotSavedStraightBack() {
+        final List<List<Integer>> told = listenForCaviar();
+        bank(caviarAndPotions(4, ItemID._1DOSE1ENERGY, 100));
+
+        app.restoreCaviarMixes(List.of(95, 12345));
+
+        assertTrue(told.isEmpty());
+        assertEquals(4 * 23, app.getResult().getTotalXp(), DELTA);
+    }
+
+    /**
+     * The rows take their potions first; caviar gets what is left. 10 torstol on super combat need 40
+     * super attacks, the irit row makes 30, and 50 are banked: 40 are left, two doses a mix.
+     */
+    @Test
+    public void caviarGetsOnlyThePotionsTheRowsLeave() {
+        final Map<Integer, Integer> bank = superCombats();
+        bank.put(ItemID._1DOSE2ATTACK, 50);
+        bank.put(ItemID.BRUT_CAVIAR, 100);
+        app.setCaviarMixes(List.of(100));
+
+        final HerbloreResult result = bank(bank);
+
+        final CaviarMixResult superAttackMix = result.getCaviar().getMixResults().get(0);
+        assertEquals(40, superAttackMix.getPotionDosesAvailable(), DELTA);
+        assertEquals(20, superAttackMix.getRuns(), DELTA);
+        assertTrue(superAttackMix.isLimitedByPotion());
+        // the balance shows the rows' surplus, which is exactly what the mix had to work with
+        assertEquals(40, superAttackEntryOf(bank).net(), DELTA);
+    }
+
+    @Test
+    public void caviarCountsPotionsTheRowsMake() {
+        // grimy ranarr goes to defence potions by default
+        final Map<Integer, Integer> bank = items(ItemID.UNIDENTIFIED_RANARR, 10);
+        bank.put(ItemID.BRUT_CAVIAR, 1_000);
+        app.setCaviarMixes(List.of(96));
+
+        final HerbloreResult result = bank(bank);
+        final double defenceMade = result.getChainResults().get(0).getOutputQuantity();
+
+        assertTrue(defenceMade > 0);
+        assertEquals(defenceMade / 2, result.getCaviar().getMixResults().get(0).getRuns(), DELTA);
+
+        app.applySettings(HerbloreSettings.DEFAULT.withChainProductsCounted(false));
+        assertEquals(0, app.getResult().getCaviar().getMixResults().get(0).getRuns(), DELTA);
+    }
+
+    /**
+     * The balance is the rows' alone: a potion only a mix uses could never be short, so it is left out.
+     */
+    @Test
+    public void theMixesPotionsStayOutOfTheBalance() {
+        bank(caviarAndPotions(10, ItemID._1DOSE1ENERGY, 100));
+        app.setCaviarMixes(List.of(95));
+
+        assertTrue(app.getResult().getSecondaryBalance().getEntries().isEmpty());
+        assertEquals(20, app.getResult().getCaviar().getMixResults().get(0).getPotionDosesUsed(), DELTA);
+    }
+
+    @Test
+    public void caviarXpIsInTheTotal() {
+        final Map<Integer, Integer> bank = caviarAndPotions(4, ItemID._1DOSE1ENERGY, 100);
+        bank.put(ItemID.UNIDENTIFIED_RANARR, 1);
+        app.setCaviarMixes(List.of(95));
+
+        assertEquals(GRIMY_RANARR_XP + 4 * 23, bank(bank).getTotalXp(), DELTA);
     }
 
     @Test
@@ -169,7 +275,8 @@ public class HerbloreAppTest {
 
     @Test
     public void prescriptionGogglesSavingCaviarMakeMoreMixes() {
-        bank(items(ItemID.BRUT_CAVIAR, 9));
+        bank(caviarAndPotions(9, ItemID._1DOSE1ENERGY, 100));
+        app.setCaviarMixes(List.of(95));
 
         app.applySettings(HerbloreSettings.DEFAULT.withPrescriptionGogglesUsed(true));
 
@@ -458,9 +565,10 @@ public class HerbloreAppTest {
     }
 
     @Test
-    public void caviarMixesAreTheirOwnRowNotTheHerbs() {
+    public void caviarAndSturgeonRootNoRow() {
         final Map<Integer, Integer> bank = items(ItemID.UNIDENTIFIED_HARRALANDER, 20);
         bank.put(ItemID.BRUT_CAVIAR, 10);
+        bank.put(ItemID.BRUT_STURGEON, 10);
 
         app.updateItems(source(ItemSource.Bank, bank));
 
@@ -468,8 +576,7 @@ public class HerbloreAppTest {
                 .map(ChainResult::getRootItemId)
                 .collect(Collectors.toSet());
 
-        assertTrue(entries.contains(ItemID.UNIDENTIFIED_HARRALANDER));
-        assertTrue(entries.contains(ItemID.BRUT_CAVIAR));
+        assertEquals(Set.of(ItemID.UNIDENTIFIED_HARRALANDER), entries);
     }
 
 
@@ -943,19 +1050,56 @@ public class HerbloreAppTest {
     }
 
     @Test
-    public void bankedSturgeonJoinsTheCaviarRow() {
-        final Map<Integer, Integer> bank = items(ItemID.BRUT_STURGEON, 10);
-        bank.put(ItemID.BRUT_CAVIAR, 5);
+    public void bankedSturgeonCountsAsCaviar() {
+        final Map<Integer, Integer> bank = caviarAndPotions(5, ItemID._1DOSE1ENERGY, 100);
+        bank.put(ItemID.BRUT_STURGEON, 10);
+        app.setCaviarMixes(List.of(95));
 
-        final List<ChainResult> chains = bank(bank).getChainResults();
+        final CaviarResult caviar = bank(bank).getCaviar();
 
-        assertEquals(1, chains.size());
-        assertEquals(ItemID.BRUT_STURGEON, chains.get(0).getRootItemId());
+        assertEquals(15, caviar.caviarAvailable(), DELTA);
+        assertEquals(10, caviar.getCaviarFromSturgeon(), DELTA);
+        assertEquals(15 * 23, caviar.getXp(), DELTA);
+    }
+
+    @Test
+    public void caviarLeftUncountedMakesNothingButKeepsTheList() {
+        final Map<Integer, Integer> bank = caviarAndPotions(5, ItemID._1DOSE1ENERGY, 100);
+        bank.put(ItemID.BRUT_STURGEON, 10);
+        app.setCaviarMixes(List.of(95));
+        final double withCaviar = bank(bank).getTotalXp();
+
+        app.applySettings(HerbloreSettings.DEFAULT.withCaviarCounted(false));
+        final HerbloreResult without = app.getResult();
+
+        assertEquals(CaviarResult.EMPTY, without.getCaviar());
+        assertEquals(withCaviar - 15 * 23, without.getTotalXp(), DELTA);
+
+        app.applySettings(HerbloreSettings.DEFAULT);
+        assertEquals(15 * 23, app.getResult().getCaviar().getXp(), DELTA);
+    }
+
+    @Test
+    public void sturgeonLeftUncountedLeavesOnlyTheCaviar() {
+        final Map<Integer, Integer> bank = caviarAndPotions(5, ItemID._1DOSE1ENERGY, 100);
+        bank.put(ItemID.BRUT_STURGEON, 10);
+        app.setCaviarMixes(List.of(95));
+        bank(bank);
+
+        app.applySettings(HerbloreSettings.DEFAULT.withSturgeonCounted(false));
+        final CaviarResult caviar = app.getResult().getCaviar();
+
+        assertEquals(5, caviar.caviarAvailable(), DELTA);
+        assertEquals(0, caviar.getCaviarFromSturgeon(), DELTA);
+        assertEquals(5 * 23, caviar.getXp(), DELTA);
     }
 
     @Test
     public void aLowerCaviarSuccessRateScalesTheSturgeonsXp() {
-        final double full = bank(items(ItemID.BRUT_STURGEON, 10)).getTotalXp();
+        app.setCaviarMixes(List.of(95));
+        final Map<Integer, Integer> bank = items(ItemID.BRUT_STURGEON, 10);
+        bank.put(ItemID._1DOSE1ENERGY, 100);
+        final double full = bank(bank).getTotalXp();
         assertTrue(full > 0);
 
         app.applySettings(HerbloreSettings.DEFAULT
@@ -966,7 +1110,9 @@ public class HerbloreAppTest {
 
     @Test
     public void theCaviarSuccessRateLeavesBankedCaviarAlone() {
-        final double full = bank(items(ItemID.BRUT_CAVIAR, 10)).getTotalXp();
+        app.setCaviarMixes(List.of(95));
+        final double full = bank(caviarAndPotions(10, ItemID._1DOSE1ENERGY, 100)).getTotalXp();
+        assertTrue(full > 0);
 
         app.applySettings(HerbloreSettings.DEFAULT
                 .withCaviarSuccessRate(0.5));
@@ -1018,6 +1164,18 @@ public class HerbloreAppTest {
         final List<Map<Integer, Integer>> told = new ArrayList<>();
         app.addAmuletListener(told::add);
         return told;
+    }
+
+    private List<List<Integer>> listenForCaviar() {
+        final List<List<Integer>> told = new ArrayList<>();
+        app.addCaviarListener(told::add);
+        return told;
+    }
+
+    private static Map<Integer, Integer> caviarAndPotions(int caviar, int potionItemId, int doses) {
+        final Map<Integer, Integer> bank = items(ItemID.BRUT_CAVIAR, caviar);
+        bank.put(potionItemId, doses);
+        return bank;
     }
 
     private List<RecipeSelection> listenForSelections() {

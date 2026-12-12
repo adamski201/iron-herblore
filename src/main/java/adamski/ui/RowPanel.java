@@ -5,7 +5,7 @@ import adamski.ui.icon.CaretIcon;
 import adamski.ui.icon.CornerArrowIcon;
 import adamski.ui.icon.NoEntryIcon;
 import adamski.ui.icon.RightArrowIcon;
-import adamski.ui.icon.SmallSpriteIcon;
+import adamski.ui.icon.ScaledSpriteIcon;
 import adamski.ui.icon.StackIcon;
 import net.runelite.api.gameval.ItemID;
 
@@ -125,7 +125,7 @@ class RowPanel extends JPanel {
 
         if (row.isAmuletUsed()) {
             // the amulet's extra doses are in the product's stack, so say where they came from
-            final SmallSpriteIcon amulet = new SmallSpriteIcon(iconOf.apply(ItemID.AMULET_OF_CHEMISTRY_IMBUED_CHARGED));
+            final ScaledSpriteIcon amulet = new ScaledSpriteIcon(iconOf.apply(ItemID.AMULET_OF_CHEMISTRY_IMBUED_CHARGED), 0.5);
             final JLabel marker = new JLabel(amulet);
             amulet.repaintWhenLoaded(marker);
 

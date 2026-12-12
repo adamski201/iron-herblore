@@ -13,7 +13,7 @@ import java.util.Set;
 @With
 public class HerbloreSettings {
     public static final HerbloreSettings DEFAULT = new HerbloreSettings(true, true,
-            SecondaryPrecursors.DEFAULT_LAVA_SHARDS_PER_SCALE, 1, Map.of(), true, false, false, DegrimeMethod.MANUAL,
+            SecondaryPrecursors.DEFAULT_LAVA_SHARDS_PER_SCALE, true, true, 1, Map.of(), true, false, false, DegrimeMethod.MANUAL,
             Set.of(ItemSource.values()));
 
     /**
@@ -32,6 +32,16 @@ public class HerbloreSettings {
      * How many lava shards one lava scale grinds into.
      */
     double lavaShardsPerScale;
+
+    /**
+     * Whether caviar is spent on the player's list of mixes. Off, the list is kept but makes nothing.
+     */
+    boolean caviarCounted;
+
+    /**
+     * Whether held leaping sturgeon count as the caviar they cut into.
+     */
+    boolean sturgeonCounted;
 
     /**
      * How often cutting a leaping sturgeon gives caviar, from 0 to 1.

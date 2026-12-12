@@ -4,6 +4,7 @@ import adamski.domain.route.RecipeSelection;
 import com.google.gson.Gson;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -60,5 +61,29 @@ public class AppStatePersistenceTest {
     @Test
     public void anAmuletChoiceWithNoSizeIsDropped() {
         assertEquals(Map.of(87, 2), persistence.decodeStoredAmuletConfiguration("{\"44\": null, \"87\": 2}"));
+    }
+
+    @Test
+    public void caviarMixesSurviveBeingSavedInOrder() {
+        final List<Integer> chosen = List.of(99, 95, 113);
+
+        assertEquals(chosen, persistence.decodeStoredCaviarMixes(persistence.encodeCaviarMixes(chosen)));
+    }
+
+    @Test
+    public void noCaviarMixesSavedIsNone() {
+        assertEquals(List.of(), persistence.decodeStoredCaviarMixes(null));
+        assertEquals(List.of(), persistence.decodeStoredCaviarMixes(""));
+    }
+
+    @Test
+    public void unreadableCaviarMixesAreNone() {
+        assertEquals(List.of(), persistence.decodeStoredCaviarMixes("[not json"));
+        assertEquals(List.of(), persistence.decodeStoredCaviarMixes("{\"95\": 1}"));
+    }
+
+    @Test
+    public void aCaviarMixWithNoIdIsDropped() {
+        assertEquals(List.of(95, 99), persistence.decodeStoredCaviarMixes("[95, null, 99]"));
     }
 }

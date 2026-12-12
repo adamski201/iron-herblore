@@ -1,6 +1,7 @@
 package adamski.infrastructure;
 
 import adamski.app.AlchemistAmuletListener;
+import adamski.app.CaviarListener;
 import adamski.app.HerbloreApp;
 import adamski.app.SelectionListener;
 import adamski.domain.route.RecipeSelection;
@@ -16,8 +17,11 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Saves apps state, as opposed to the settings in
@@ -26,12 +30,15 @@ import java.util.Map;
  */
 @Slf4j
 @Singleton
-public class AppStatePersistence implements SelectionListener, AlchemistAmuletListener {
+public class AppStatePersistence implements SelectionListener, AlchemistAmuletListener, CaviarListener {
     static final String CONFIG_GROUP = HerbloreConfig.GROUP;
     static final String SELECTION_KEY = "selection";
     static final String AMULET_KEY = "amulet";
+    static final String CAVIAR_KEY = "caviarMixes";
 
     private static final Type INTEGER_BY_INTEGER = new TypeToken<Map<Integer, Integer>>() {
+    }.getType();
+    private static final Type INTEGER_LIST = new TypeToken<List<Integer>>() {
     }.getType();
 
     private final ConfigManager configManager;
@@ -60,6 +67,37 @@ public class AppStatePersistence implements SelectionListener, AlchemistAmuletLi
     public void load() {
         app.restoreSelection(decodeStoredRecipeSelection(configManager.getRSProfileConfiguration(CONFIG_GROUP, SELECTION_KEY)));
         app.restoreAmuletDoses(decodeStoredAmuletConfiguration(configManager.getRSProfileConfiguration(CONFIG_GROUP, AMULET_KEY)));
+        app.restoreCaviarMixes(decodeStoredCaviarMixes(configManager.getRSProfileConfiguration(CONFIG_GROUP, CAVIAR_KEY)));
+    }
+
+    @Override
+    public void onCaviarMixesChanged(List<Integer> mixRecipeIds) {
+        if (mixRecipeIds.isEmpty()) {
+            configManager.unsetRSProfileConfiguration(CONFIG_GROUP, CAVIAR_KEY);
+        } else {
+            configManager.setRSProfileConfiguration(CONFIG_GROUP, CAVIAR_KEY, encodeCaviarMixes(mixRecipeIds));
+        }
+    }
+
+    String encodeCaviarMixes(List<Integer> mixRecipeIds) {
+        return gson.toJson(mixRecipeIds, INTEGER_LIST);
+    }
+
+    List<Integer> decodeStoredCaviarMixes(String saved) {
+        if (saved == null || saved.isEmpty()) return List.of();
+
+        try {
+            final List<Integer> decoded = gson.fromJson(saved, INTEGER_LIST);
+            if (decoded == null) return List.of();
+
+            final List<Integer> readable = new ArrayList<>(decoded);
+            readable.removeIf(Objects::isNull);
+
+            return readable;
+        } catch (JsonParseException e) {
+            log.warn("ignoring unreadable saved caviar mixes: {}", saved, e);
+            return List.of();
+        }
     }
 
     @Override
