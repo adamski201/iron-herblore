@@ -1,3 +1,6 @@
+1.2.1
+Fixed gap when closing Secondaries tab
+
 1.2.0
 Caviar calculation improved
 Add mixes in the new Caviar section

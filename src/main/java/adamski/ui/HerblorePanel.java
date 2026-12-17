@@ -85,7 +85,7 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     private final JLabel noData = new JLabel("Open your bank and/or seed vault");
     private final XpBar xpBar = new XpBar();
     private final JPanel rows = new JPanel(new DynamicGridLayout(0, 1, 0, 3));
-    private final JPanel secondaries = new JPanel(new DynamicGridLayout(0, 1, 0, 1));
+    private final JPanel secondaries = new JPanel(new BorderLayout(0, 1));
     private final JPanel amulet = new JPanel(new BorderLayout(0, 2));
     private final JPanel caviar = new JPanel(new BorderLayout(0, 2));
 
@@ -386,8 +386,8 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
                 list.setVisible(expanded);
                 secondaries.revalidate();
                 secondaries.repaint();
-            }, null, null));
-            secondaries.add(list);
+            }, null, null), BorderLayout.NORTH);
+            secondaries.add(list, BorderLayout.CENTER);
 
             for (SecondaryView secondary : secondaryViews) {
                 final int itemId = secondary.getItemId();
