@@ -1,5 +1,6 @@
 1.2.1
 Fixed gap when closing Secondaries tab
+Fixed bank not showing after re-enable
 
 1.2.0
 Caviar calculation improved
