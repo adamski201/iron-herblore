@@ -61,6 +61,20 @@ public class HerbloreAppTest {
     }
 
     @Test
+    public void anUnchangedBankIsPublishedAgainOnceItemsAreForgotten() {
+        final List<HerbloreResult> published = new ArrayList<>();
+        app.addResultListener(published::add);
+        bank(items(ItemID.UNIDENTIFIED_RANARR, 1));
+
+        app.resetItems();
+        assertNull(app.getResult());
+        bank(items(ItemID.UNIDENTIFIED_RANARR, 1));
+
+        assertEquals(2, published.size());
+        assertEquals(GRIMY_RANARR_XP, published.get(1).getTotalXp(), DELTA);
+    }
+
+    @Test
     public void emptyBankIsZero() {
         final HerbloreResult result = bank(new HashMap<>());
 

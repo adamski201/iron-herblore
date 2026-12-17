@@ -97,6 +97,8 @@ public class HerblorePlugin extends Plugin {
         app.removeAmuletListener(appStatePersistence);
         app.removeCaviarListener(appStatePersistence);
         app.removeResultListener(panel);
+        // the app outlives the plugin, so a re-enable would otherwise see an unchanged bank as nothing new
+        clientThread.invoke(app::resetItems);
         clientToolbar.removeNavigation(navButton);
         panel = null;
         navButton = null;

@@ -170,6 +170,14 @@ public class HerbloreApp {
         publishResult(result);
     }
 
+    /**
+     * Resets everything read and the result.
+     */
+    public void resetItems() {
+        store.clearItems();
+        result = null;
+    }
+
     public void updateCurrentXp(int xp) {
         if (!store.updateCurrentXp(xp)) return;
 

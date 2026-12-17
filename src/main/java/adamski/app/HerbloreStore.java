@@ -34,6 +34,13 @@ public class HerbloreStore {
     }
 
     /**
+     * Forgets every source read, so the next reading of each counts as a change.
+     */
+    public void clearItems() {
+        itemsBySource.clear();
+    }
+
+    /**
      * @return an immutable snapshot of what is held, per source
      */
     public Map<ItemSource, ItemQuantities> itemsBySource() {
