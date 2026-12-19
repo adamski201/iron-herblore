@@ -29,7 +29,7 @@ final class SectionHeading extends JPanel {
 
     /**
      * @param info   shown on the right, folding the section when clicked (the amulet's charges); may be null
-     * @param button shown on the right with clicks of its own (the recipes' eye); may be null
+     * @param button shown on the right with clicks of its own (the recipes' sort and eye); may be null
      */
     SectionHeading(String text, boolean expanded, Consumer<Boolean> onToggle, JComponent info, JComponent button) {
         super(new BorderLayout());

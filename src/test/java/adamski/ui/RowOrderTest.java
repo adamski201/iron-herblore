@@ -4,6 +4,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 
@@ -95,5 +96,34 @@ public class RowOrderTest {
 
         assertEquals(List.of(ItemID.UNIDENTIFIED_RANARR, ItemID.AVANTOE_SEED),
                 order.arrange(List.of(ItemID.AVANTOE_SEED, ItemID.UNIDENTIFIED_RANARR), null));
+    }
+
+    @Test
+    public void sortingByXpPutsTheHighestFirst() {
+        assertEquals(List.of(2, 3, 1), sortedIdsOf(row(1, 10, false), row(2, 30, false), row(3, 20, false)));
+    }
+
+    @Test
+    public void rowsWorthTheSameXpKeepTheRememberedOrder() {
+        assertEquals(List.of(2, 3, 1), sortedIdsOf(row(3, 10, false), row(1, 10, false), row(2, 20, false)));
+    }
+
+    /**
+     * A row can be worth nothing while switched on, such as seeds stopped at the grimy herb.
+     */
+    @Test
+    public void rowsSwitchedOffGoBelowRowsWorthNothing() {
+        assertEquals(List.of(3, 2, 1), sortedIdsOf(row(1, 0, true), row(2, 0, false), row(3, 10, false)));
+    }
+
+    private static List<Integer> sortedIdsOf(RowView... arranged) {
+        return RowOrder.sortByXp(List.of(arranged)).stream()
+                .map(RowView::getRootItemId)
+                .collect(Collectors.toList());
+    }
+
+    private static RowView row(int rootItemId, double xp, boolean switchedOff) {
+        return new RowView(rootItemId, "", 0, rootItemId, xp, 0, 0, switchedOff, "", 0, false,
+                List.of(), List.of(), List.of(), List.of());
     }
 }

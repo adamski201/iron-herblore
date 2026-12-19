@@ -49,6 +49,21 @@ final class RowOrder {
     }
 
     /**
+     * For showing only: the remembered places are left alone, so the rows can go back to them.
+     *
+     * @param arranged rows in their remembered order, which settles ties
+     * @return the rows highest xp first, those switched off last
+     */
+    static List<RowView> sortByXp(List<RowView> arranged) {
+        final List<RowView> sorted = new ArrayList<>(arranged);
+        // a stable sort, so equal rows stay in the order given
+        sorted.sort(Comparator.comparing(RowView::isSwitchedOff)
+                .thenComparing(Comparator.comparingDouble(RowView::getXp).reversed()));
+
+        return sorted;
+    }
+
+    /**
      * Scans from the bottom rather than searching, because rows placed by a pick break family order,
      * and must not pull a new row up ahead of the families it really follows.
      */

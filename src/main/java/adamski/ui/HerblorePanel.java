@@ -7,6 +7,7 @@ import adamski.domain.Recipe;
 import adamski.domain.route.RecipeGraph;
 import adamski.app.HerbloreResult;
 import adamski.ui.icon.CogIcon;
+import adamski.ui.icon.SortIcon;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
@@ -49,6 +50,7 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     
     static final String CONFIG_GROUP = "iron-herblore";
     static final String OFF_ROWS_SHOWN = "offRowsShown";
+    static final String SORTED_BY_XP = "sortedByXp";
     /**
      * The newest version whose patch notes were closed. Per RuneLite profile rather than per account, so
      * several accounts close them once.
@@ -119,15 +121,18 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
     private Integer pickingOnRootItemId;
 
     private boolean offRowsShown;
+    private boolean sortedByXp;
 
     /**
-     * Every row including those switched off, so the eye can redraw without waiting for a result.
+     * Every row including those switched off, in the remembered order, so the eye and the sort button
+     * can redraw without waiting for a result.
      */
     private List<Integer> arrangedRootItemIds = List.of();
 
     // built once, so its hover survives redraws
     private final JPanel recipesHeading;
     private final JLabel eye = new JLabel();
+    private final JLabel sort = new JLabel();
 
     private boolean active;
 
@@ -150,6 +155,8 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         // shown unless switched off - unset on a new install
         this.offRowsShown = !Boolean.FALSE.equals(
                 configManager.getConfiguration(CONFIG_GROUP, OFF_ROWS_SHOWN, Boolean.class));
+        this.sortedByXp = Boolean.TRUE.equals(
+                configManager.getConfiguration(CONFIG_GROUP, SORTED_BY_XP, Boolean.class));
         this.productRecipesByItem = graph.findProductRecipesByItem();
         this.rowViewFactory = new RowViewFactory(this::name, productRecipesByItem, dosesPerPotion);
 
@@ -468,8 +475,12 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
             rows.add(recipesHeading);
         }
 
-        for (int rootItemId : arrangedRootItemIds) {
-            final RowView row = rowByRootItemId.get(rootItemId);
+        final List<RowView> arranged = arrangedRootItemIds.stream()
+                .map(rowByRootItemId::get)
+                .collect(Collectors.toList());
+
+        for (RowView row : sortedByXp ? RowOrder.sortByXp(arranged) : arranged) {
+            final int rootItemId = row.getRootItemId();
             if (!offRowsShown && row.isSwitchedOff()) continue;
 
             RowPanel panel = panelByRootItemId.get(rootItemId);
@@ -517,12 +528,46 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
             }
         });
 
+        updateSort(false);
+        sort.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        sort.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                sortedByXp = !sortedByXp;
+                configManager.setConfiguration(CONFIG_GROUP, SORTED_BY_XP, sortedByXp);
+                updateSort(true);
+                drawRows(shownRowByRootItemId);
+                revalidate();
+                repaint();
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                updateSort(true);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                updateSort(false);
+            }
+        });
+
+        final JPanel buttons = new JPanel(new BorderLayout(6, 0));
+        buttons.setOpaque(false);
+        buttons.add(sort, BorderLayout.WEST);
+        buttons.add(eye, BorderLayout.EAST);
+
         return new SectionHeading("Recipes", recipesExpanded, expanded -> {
             recipesExpanded = expanded;
             drawRows(shownRowByRootItemId);
             revalidate();
             repaint();
-        }, null, eye);
+        }, null, buttons);
+    }
+
+    private void updateSort(boolean hovered) {
+        sort.setIcon(new SortIcon(hovered ? BUTTON_HOVER : BUTTON, sortedByXp));
+        sort.setToolTipText(sortedByXp ? "Rows in herb order" : "Sort rows by xp");
     }
 
     private void updateEye(boolean hovered) {
