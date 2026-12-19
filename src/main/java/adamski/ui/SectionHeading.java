@@ -60,7 +60,7 @@ final class SectionHeading extends JPanel {
 
         final MouseAdapter folds = new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 SectionHeading.this.expanded = !SectionHeading.this.expanded;
                 arrow.setText(arrowOf(SectionHeading.this.expanded));
                 onToggle.accept(SectionHeading.this.expanded);

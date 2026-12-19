@@ -172,7 +172,7 @@ class RowPanel extends JPanel {
         if (hasDetail) {
             final MouseAdapter toggle = new MouseAdapter() {
                 @Override
-                public void mouseClicked(MouseEvent e) {
+                public void mousePressed(MouseEvent e) {
                     final boolean nowExpanded = !detail.isVisible();
                     detail.setVisible(nowExpanded);
                     onToggle.accept(nowExpanded);
@@ -307,7 +307,7 @@ class RowPanel extends JPanel {
         menu.setLayout(new BorderLayout());
         menu.add(scroll, BorderLayout.CENTER);
 
-        final MouseAdapter picker = new MouseAdapter() {
+        final MouseAdapter picker = new ClickListener() {
             @Override
             public void mouseMoved(MouseEvent e) {
                 list.setSelectedIndex(list.locationToIndex(e.getPoint()));
@@ -319,7 +319,7 @@ class RowPanel extends JPanel {
             }
 
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 final int index = list.locationToIndex(e.getPoint());
                 if (index < 0) return;
 

@@ -12,7 +12,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
@@ -42,9 +41,9 @@ class PatchNotesPanel extends JPanel {
         close.setBorder(new EmptyBorder(2, 0, 0, 0));
         close.setToolTipText("Close");
         close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        close.addMouseListener(new MouseAdapter() {
+        close.addMouseListener(new ClickListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 setVisible(false);
                 onClose.run();
             }

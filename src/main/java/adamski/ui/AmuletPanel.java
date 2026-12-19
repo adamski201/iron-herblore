@@ -18,7 +18,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,9 +63,9 @@ class AmuletPanel extends JPanel {
         name.setFont(FontManager.getRunescapeSmallFont());
         name.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         name.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        name.addMouseListener(new MouseAdapter() {
+        name.addMouseListener(new ClickListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 used.doClick();
             }
         });

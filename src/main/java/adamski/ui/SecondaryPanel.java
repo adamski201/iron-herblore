@@ -48,7 +48,7 @@ class SecondaryPanel extends JPanel {
 
         summary.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 final boolean nowExpanded = !detail.isVisible();
                 detail.setVisible(nowExpanded);
                 onToggle.accept(nowExpanded);

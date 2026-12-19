@@ -254,9 +254,9 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         final JLabel settings = new JLabel(new CogIcon(BUTTON));
         settings.setToolTipText("Settings");
         settings.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        settings.addMouseListener(new MouseAdapter() {
+        settings.addMouseListener(new ClickListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 openSettings.run();
             }
 
@@ -508,7 +508,7 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         eye.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 offRowsShown = !offRowsShown;
                 configManager.setConfiguration(CONFIG_GROUP, OFF_ROWS_SHOWN, offRowsShown);
                 updateEye(true);
@@ -532,7 +532,7 @@ public class HerblorePanel extends PluginPanel implements ResultListener {
         sort.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         sort.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 sortedByXp = !sortedByXp;
                 configManager.setConfiguration(CONFIG_GROUP, SORTED_BY_XP, sortedByXp);
                 updateSort(true);

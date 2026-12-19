@@ -179,7 +179,7 @@ class CaviarPanel extends JPanel {
         menu.setLayout(new BorderLayout());
         menu.add(scroll, BorderLayout.CENTER);
 
-        final MouseAdapter picker = new MouseAdapter() {
+        final MouseAdapter picker = new ClickListener() {
             @Override
             public void mouseMoved(MouseEvent e) {
                 list.setSelectedIndex(list.locationToIndex(e.getPoint()));
@@ -191,7 +191,7 @@ class CaviarPanel extends JPanel {
             }
 
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 final int index = list.locationToIndex(e.getPoint());
                 if (index < 0) return;
 
@@ -240,9 +240,9 @@ class CaviarPanel extends JPanel {
 
     private static void listenFor(JComponent button, Runnable onClick, Consumer<Boolean> onHover) {
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.addMouseListener(new MouseAdapter() {
+        button.addMouseListener(new ClickListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            void onClick(MouseEvent e) {
                 onClick.run();
             }
 
