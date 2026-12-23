@@ -1,3 +1,6 @@
+1.3.1
+Caviar menu text matches its rows
+
 1.3.0
 New button to sort recipes by XP
 Fixed header click responsiveness
