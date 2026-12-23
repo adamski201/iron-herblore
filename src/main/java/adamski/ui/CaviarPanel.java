@@ -7,7 +7,6 @@ import net.runelite.client.ui.DynamicGridLayout;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.AsyncBufferedImage;
 
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -19,7 +18,6 @@ import javax.swing.JScrollPane;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -147,20 +145,8 @@ class CaviarPanel extends JPanel {
         }
 
         list.setFixedCellHeight(MENU_OPTION_HEIGHT);
-        list.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> l, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(l, value, index, isSelected, false);
-                final CaviarView.Option option = (CaviarView.Option) value;
-                setText("<html>" + escape(option.getName()) + "<br><font color='#8c8c8c'>x"
-                        + Amounts.abbreviate(option.getPotionAvailable()) + " " + escape(option.getPotionName())
-                        + "</font></html>");
-                setIcon(icons.get(index));
-                setBorder(new EmptyBorder(2, 4, 2, 8));
-                return this;
-            }
-        });
+        list.setCellRenderer((l, option, index, isSelected, cellHasFocus) ->
+                optionOf(option, icons.get(index), isSelected ? l.getSelectionBackground() : l.getBackground()));
 
         final JScrollPane scroll = new JScrollPane(list) {
             @Override
@@ -207,6 +193,25 @@ class CaviarPanel extends JPanel {
         return menu;
     }
 
+    /**
+     * A mix in the menu, in the same labels as its card, so the two read alike.
+     */
+    private static JPanel optionOf(CaviarView.Option option, Icon icon, Color background) {
+        final JPanel lines = new JPanel(new GridLayout(2, 1, 0, 0));
+        lines.setOpaque(false);
+        lines.add(smallLabel(option.getName(), Color.WHITE));
+        lines.add(smallLabel("x" + Amounts.abbreviate(option.getPotionAvailable()) + " " + option.getPotionName(),
+                ColorScheme.LIGHT_GRAY_COLOR));
+
+        final JPanel cell = new JPanel(new BorderLayout(6, 0));
+        cell.setBackground(background);
+        cell.setBorder(new EmptyBorder(2, 4, 2, 8));
+        cell.add(new JLabel(icon), BorderLayout.WEST);
+        cell.add(lines, BorderLayout.CENTER);
+
+        return cell;
+    }
+
     static List<Integer> moved(CaviarView caviar, int index, int by) {
         final List<Integer> next = new ArrayList<>(caviar.recipeIds());
         Collections.swap(next, index, index + by);
@@ -217,10 +222,6 @@ class CaviarPanel extends JPanel {
         final List<Integer> next = new ArrayList<>(caviar.recipeIds());
         next.remove(index);
         return next;
-    }
-
-    private static String escape(String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     // the default font, since the RuneScape ones may lack the arrows - a little smaller, to sit by the cross
